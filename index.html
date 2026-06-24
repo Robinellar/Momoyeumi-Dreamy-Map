@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dreamy Tokyo Map</title>
+
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: #ffd6f5;
+}
+
+/* MAP CONTAINER */
+#mapContainer {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+
+/* MAP */
+#map {
+  width: 2000px;
+  cursor: grab;
+  position: absolute;
+  transform-origin: top left;
+}
+
+/* DOTS */
+.dot {
+  width: 14px;
+  height: 14px;
+  background: purple;
+  border-radius: 50%;
+  position: absolute;
+  cursor: pointer;
+  box-shadow: 0 0 12px purple;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.5); }
+  100% { transform: scale(1); }
+}
+
+/* POPUP */
+.popup {
+  position: absolute;
+  background: rgba(255,255,255,0.95);
+  padding: 12px;
+  border-radius: 12px;
+  width: 220px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px);}
+  to { opacity: 1; transform: translateY(0);}
+}
+
+/* SEARCH */
+#searchBox {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  width: 200px;
+}
+
+#suggestions {
+  position: fixed;
+  top: 60px;
+  left: 20px;
+  background: white;
+  border-radius: 8px;
+  width: 200px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.suggestion {
+  padding: 8px;
+  cursor: pointer;
+}
+
+.suggestion:hover {
+  background: #f3f3f3;
+}
+
+/* FLOATING ICONS */
+.float {
+  display: inline-block;
+  animation: float 2s infinite ease-in-out;
+}
+
+@keyframes float {
+  0% { transform: translateY(0);}
+  50% { transform: translateY(-5px);}
+  100% { transform: translateY(0);}
+}
+
+.glow {
+  color: hotpink;
+  font-weight: bold;
+  text-shadow: 0 0 10px pink;
+}
+</style>
+</head>
+
+<body>
+
+<input id="searchBox" placeholder="Search location...">
+<div id="suggestions"></div>
+
+<div id="mapContainer">
+  <img id="map" src="https://i.ibb.co/S4Z0MXfj/file-000000002fa071f4a9b0fd78e4a6bccd.png">
+</div>
+
+<script>
+const map = document.getElementById("map");
+const container = document.getElementById("mapContainer");
+
+let scale = 1;
+let pos = { x: 0, y: 0 };
+let isDragging = false;
+let start = { x: 0, y: 0 };
+
+container.onwheel = (e) => {
+  e.preventDefault();
+  scale += e.deltaY * -0.001;
+  scale = Math.min(Math.max(.5, scale), 3);
+  map.style.transform = `translate(${pos.x}px, ${pos.y}px) scale(${scale})`;
+};
+
+container.onmousedown = (e) => {
+  isDragging = true;
+  start = { x: e.clientX - pos.x, y: e.clientY - pos.y };
+};
+
+container.onmousemove = (e) => {
+  if (!isDragging) return;
+  pos.x = e.clientX - start.x;
+  pos.y = e.clientY - start.y;
+  map.style.transform = `translate(${pos.x}px, ${pos.y}px) scale(${scale})`;
+};
+
+container.onmouseup = () => isDragging = false;
+
+/* RANDOM STREETS */
+function randomStreets(area) {
+  const streets = {
+    ginza: ["Chuo Dori","Harumi Dori","Ginza 4-chome"],
+    shibuya: ["Center Street","Dogenzaka","Koen Dori"],
+    harajuku: ["Takeshita Street","Meiji Dori"],
+    shinjuku: ["Kabukicho","Yasukuni Dori"],
+    ueno: ["Ameyoko Street","Ueno Park Rd"],
+    kawasaki: ["Ekimae Street","Nakahara"],
+    tokyo: ["Zojoji Street"],
+    hamamatsu: ["Sunayama"],
+    shizuoka: ["Aoi Ward"],
+    odaiba: ["Seaside Avenue"],
+    akihabara: ["Chuo Street"]
+  };
+  return (streets[area] || []).join(", ");
+}
+
+/* LOCATIONS */
+const locations = [
+  {name:"Ginza", x:1000,y:900, key:"ginza", extra:"📓 Momo Girls High School"},
+  {name:"Shibuya", x:500,y:1200, key:"shibuya", extra:"👗 Styled by Momo"},
+  {name:"Harajuku", x:450,y:1000, key:"harajuku", extra:"🍜 One Mo Bite"},
+  {name:"Shinjuku", x:800,y:600, key:"shinjuku", extra:"🍸 Momo Bar"},
+  {name:"Ueno", x:1300,y:500, key:"ueno", extra:"🌳 Momo Park"},
+  {name:"Kawasaki", x:1500,y:1100, key:"kawasaki", extra:"🎓 Momo College"},
+  {name:"Tokyo Tower", x:1100,y:1300, key:"tokyo", extra:"🧁 Momo Pastries"},
+  {name:"Hamamatsu", x:1800,y:1500, key:"hamamatsu", extra:"🍩 Ohayo Donuts"},
+  {name:"Shizuoka", x:1900,y:1700, key:"shizuoka", extra:""},
+  {name:"Odaiba", x:1400,y:1400, key:"odaiba", extra:"🍗 Hot Wings"},
+  {name:"Akihabara", x:1200,y:700, key:"akihabara", extra:"🏌️ Momo Country Club"},
+  {name:"Dreamy World", x:1000,y:1000, key:"dream", extra:"✨ The heart of Momo"}
+];
+
+/* CREATE DOTS */
+locations.forEach(loc => {
+  const dot = document.createElement("div");
+  dot.className = "dot";
+  dot.style.left = loc.x + "px";
+  dot.style.top = loc.y + "px";
+
+  dot.onclick = (e) => {
+    document.querySelectorAll(".popup").forEach(p=>p.remove());
+
+    const popup = document.createElement("div");
+    popup.className = "popup";
+    popup.style.left = loc.x + 20 + "px";
+    popup.style.top = loc.y + "px";
+
+    if(loc.key === "dream"){
+      popup.innerHTML = `<div class="glow">The heart of Momo</div>`;
+    } else {
+      popup.innerHTML = `
+        <strong>${loc.name}</strong><br>
+        Streets: ${randomStreets(loc.key)}<br><br>
+        <span class="float">${loc.extra}</span>
+      `;
+    }
+
+    container.appendChild(popup);
+  };
+
+  container.appendChild(dot);
+});
+
+/* SEARCH */
+const search = document.getElementById("searchBox");
+const suggestions = document.getElementById("suggestions");
+
+search.oninput = () => {
+  const val = search.value.toLowerCase();
+  suggestions.innerHTML = "";
+
+  if(val.length < 2) return;
+
+  locations.filter(l => l.name.toLowerCase().includes(val))
+    .forEach(l => {
+      const div = document.createElement("div");
+      div.className = "suggestion";
+      div.innerText = l.name;
+
+      div.onclick = () => {
+        pos.x = -l.x + window.innerWidth/2;
+        pos.y = -l.y + window.innerHeight/2;
+        map.style.transform = `translate(${pos.x}px, ${pos.y}px) scale(1.5)`;
+        suggestions.innerHTML = "";
+      };
+
+      suggestions.appendChild(div);
+    });
+};
+</script>
+
+</body>
+</html>
